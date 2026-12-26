@@ -1,14 +1,16 @@
 /**
  * BioSynth Atlas — Unified Scientific Literature Synthesis Worker
- * Aggregates live metadata from EuropePMC, arXiv, and OpenAlex with
+ * Aggregates live metadata from EuropePMC, arXiv, OpenAlex, and Crossref with
  * DOI/title deduplication, biotech/climate-tech topic tagging,
- * BibTeX/RIS citation export, and research-front comparison.
+ * BibTeX/RIS citation export, synthesis briefs, and research-front comparison.
  */
 
-export const VERSION = "1.0.0";
+export const VERSION = "1.1.0";
 export const UPSTREAM_TIMEOUT_MS = 8500;
 export const MAX_QUERY_LEN = 200;
 export const MAX_LIMIT = 25;
+export const SUPPORTED_SOURCES = ["europepmc", "arxiv", "openalex", "crossref"];
+const POLITE_MAILTO = "open-science@moonlightlabs.dev";
 
 export const CURATED_TOPICS = [
   {
@@ -255,6 +257,64 @@ export function normalizeOpenAlexItem(item) {
   };
 }
 
+export function normalizeCrossrefItem(item) {
+  if (!item || typeof item !== "object") return null;
+  const rawTitle = Array.isArray(item.title) ? item.title[0] : item.title;
+  const title = cleanText(rawTitle || "", 300);
+  if (!title) return null;
+  const doi = normalizeDoi(item.DOI || item.doi);
+  const rawYear =
+    item.published?.["date-parts"]?.[0]?.[0] ??
+    item["published-print"]?.["date-parts"]?.[0]?.[0] ??
+    item["published-online"]?.["date-parts"]?.[0]?.[0] ??
+    item.issued?.["date-parts"]?.[0]?.[0] ??
+    item.created?.["date-parts"]?.[0]?.[0] ??
+    null;
+  const parsedYear = rawYear !== null ? parseInt(String(rawYear), 10) : NaN;
+  const year = Number.isInteger(parsedYear) ? parsedYear : null;
+  const authors = Array.isArray(item.author)
+    ? item.author
+        .map((a) => {
+          if (!a || typeof a !== "object") return "";
+          if (a.given || a.family) return cleanText(`${a.given || ""} ${a.family || ""}`, 80);
+          if (a.name) return cleanText(a.name, 80);
+          return "";
+        })
+        .filter(Boolean)
+        .slice(0, 8)
+    : [];
+  const rawVenue = Array.isArray(item["container-title"])
+    ? item["container-title"][0]
+    : item["container-title"];
+  const venue = cleanText(rawVenue || item.publisher || item.type || "Crossref", 100);
+  const abstract = cleanText(item.abstract || "", 420);
+  const url = doi
+    ? `https://doi.org/${doi}`
+    : typeof item.URL === "string"
+      ? item.URL
+      : "";
+  const openAccess =
+    Array.isArray(item.license) &&
+    item.license.some((l) => /creativecommons\.org/i.test(String(l?.URL || "")));
+  return {
+    id: doi ? `crossref:${doi}` : `crossref:${normalizeTitle(title).slice(0, 24)}`,
+    title,
+    authors,
+    year,
+    venue,
+    doi,
+    url,
+    abstract,
+    citations:
+      typeof item["is-referenced-by-count"] === "number"
+        ? item["is-referenced-by-count"]
+        : null,
+    open_access: openAccess,
+    sources: ["crossref"],
+    topics: classifyTopics(title, abstract)
+  };
+}
+
 export function deduplicatePapers(papers) {
   const byKey = new Map();
   const ordered = [];
@@ -366,10 +426,10 @@ export async function queryArxiv(query, limit, fetchImpl = fetch) {
 }
 
 export async function queryOpenAlex(query, limit, fetchImpl = fetch) {
-  const url = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=${limit}&sort=cited_by_count:desc`;
+  const url = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=${limit}&sort=cited_by_count:desc&mailto=${POLITE_MAILTO}`;
   const res = await fetchWithTimeout(
     url,
-    { headers: { Accept: "application/json", "User-Agent": "BioSynthAtlas/1.0 (mailto:open-science@moonlightlabs.dev)" } },
+    { headers: { Accept: "application/json", "User-Agent": `BioSynthAtlas/${VERSION} (mailto:${POLITE_MAILTO})` } },
     UPSTREAM_TIMEOUT_MS,
     fetchImpl
   );
@@ -382,8 +442,25 @@ export async function queryOpenAlex(query, limit, fetchImpl = fetch) {
   };
 }
 
+export async function queryCrossref(query, limit, fetchImpl = fetch) {
+  const url = `https://api.crossref.org/works?query=${encodeURIComponent(query)}&rows=${limit}&mailto=${POLITE_MAILTO}`;
+  const res = await fetchWithTimeout(
+    url,
+    { headers: { Accept: "application/json", "User-Agent": `BioSynthAtlas/${VERSION} (mailto:${POLITE_MAILTO})` } },
+    UPSTREAM_TIMEOUT_MS,
+    fetchImpl
+  );
+  if (!res.ok) throw new Error(`Crossref HTTP ${res.status}`);
+  const data = await res.json();
+  const list = data?.message?.items || [];
+  return {
+    total: Number(data?.message?.["total-results"] || list.length),
+    papers: list.map(normalizeCrossrefItem).filter(Boolean)
+  };
+}
+
 export async function handleSearch(query, sourcesList, limit, fetchImpl = fetch) {
-  const validSources = ["europepmc", "arxiv", "openalex"];
+  const validSources = SUPPORTED_SOURCES;
   const requested = sourcesList.filter((s) => validSources.includes(s));
   const activeSources = requested.length > 0 ? requested : validSources;
   const perSourceLimit = Math.min(Math.max(limit, 3), MAX_LIMIT);
@@ -393,6 +470,7 @@ export async function handleSearch(query, sourcesList, limit, fetchImpl = fetch)
       if (src === "europepmc") return { src, ...(await queryEuropePMC(query, perSourceLimit, fetchImpl)) };
       if (src === "arxiv") return { src, ...(await queryArxiv(query, perSourceLimit, fetchImpl)) };
       if (src === "openalex") return { src, ...(await queryOpenAlex(query, perSourceLimit, fetchImpl)) };
+      if (src === "crossref") return { src, ...(await queryCrossref(query, perSourceLimit, fetchImpl)) };
     } catch (err) {
       return { src, error: err?.message || String(err), total: 0, papers: [] };
     }
@@ -432,6 +510,38 @@ export async function handleSearch(query, sourcesList, limit, fetchImpl = fetch)
   };
 }
 
+export async function handleSynthesis(query, sourcesList, limit, fetchImpl = fetch) {
+  const result = await handleSearch(query, sourcesList, limit, fetchImpl);
+  const papers = result.papers;
+  const years = papers.map((p) => p.year).filter((y) => Number.isInteger(y));
+  const yearRange = years.length
+    ? { min: Math.min(...years), max: Math.max(...years) }
+    : { min: null, max: null };
+
+  const topicCounts = new Map();
+  for (const p of papers) {
+    for (const tag of p.topics || []) {
+      topicCounts.set(tag, (topicCounts.get(tag) || 0) + 1);
+    }
+  }
+  const topTopics = [...topicCounts.entries()]
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+
+  return {
+    ok: true,
+    query,
+    paper_count: papers.length,
+    year_range: yearRange,
+    top_topics: topTopics,
+    open_access_ratio: result.metrics.open_access_ratio,
+    avg_citations: result.metrics.avg_citations,
+    key_papers: papers.slice(0, 5),
+    sources_queried: result.sources_queried,
+    warnings: result.warnings
+  };
+}
+
 export async function handleRequest(request, fetchImpl = fetch) {
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: corsHeaders() });
@@ -445,7 +555,7 @@ export async function handleRequest(request, fetchImpl = fetch) {
       ok: true,
       service: "biosynth-atlas-api",
       version: VERSION,
-      sources: ["europepmc", "arxiv", "openalex"],
+      sources: SUPPORTED_SOURCES,
       timestamp: new Date().toISOString()
     });
   }
@@ -454,11 +564,12 @@ export async function handleRequest(request, fetchImpl = fetch) {
     return jsonResponse({
       service: "BioSynth Atlas API",
       version: VERSION,
-      description: "Unified Biotech & Climate-Tech Literature Synthesis Engine (EuropePMC + arXiv + OpenAlex).",
+      description: "Unified Biotech & Climate-Tech Literature Synthesis Engine (EuropePMC + arXiv + OpenAlex + Crossref).",
       endpoints: [
         "GET /health",
         "GET /api/topics",
-        "GET /api/search?q=<query>&sources=europepmc,arxiv,openalex&limit=12",
+        "GET /api/search?q=<query>&sources=europepmc,arxiv,openalex,crossref&limit=12",
+        "GET /api/synthesis?q=<query>&limit=10",
         "GET /api/compare?q1=<topicA>&q2=<topicB>",
         "POST /api/cite  (body: { papers: [...], format: 'bibtex'|'ris'|'both' })"
       ],
@@ -478,12 +589,29 @@ export async function handleRequest(request, fetchImpl = fetch) {
     }
     const rawLimit = parseInt(url.searchParams.get("limit") || "12", 10);
     const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), MAX_LIMIT) : 12;
-    const sourcesParam = (url.searchParams.get("sources") || "europepmc,arxiv,openalex")
+    const sourcesParam = (url.searchParams.get("sources") || SUPPORTED_SOURCES.join(","))
       .split(",")
       .map((s) => s.trim().toLowerCase())
       .filter(Boolean);
 
     const payload = await handleSearch(q, sourcesParam, limit, fetchImpl);
+    return jsonResponse(payload);
+  }
+
+  if (path === "/api/synthesis" && request.method === "GET") {
+    const q = (url.searchParams.get("q") || "").trim();
+    if (!q) return jsonResponse({ ok: false, error: "Missing required query parameter 'q'." }, 400);
+    if (q.length > MAX_QUERY_LEN) {
+      return jsonResponse({ ok: false, error: `Query exceeds max length of ${MAX_QUERY_LEN} chars.` }, 400);
+    }
+    const rawLimit = parseInt(url.searchParams.get("limit") || "10", 10);
+    const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), MAX_LIMIT) : 10;
+    const sourcesParam = (url.searchParams.get("sources") || SUPPORTED_SOURCES.join(","))
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+
+    const payload = await handleSynthesis(q, sourcesParam, limit, fetchImpl);
     return jsonResponse(payload);
   }
 
