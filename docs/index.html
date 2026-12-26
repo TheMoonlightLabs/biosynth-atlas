@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BioSynth Atlas — Biotech &amp; Climate-Tech Literature Engine</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="badge">Live Multi-Source Literature Engine · EuropePMC + arXiv + OpenAlex</div>
+      <h1>BioSynth Atlas</h1>
+      <p class="subtitle">
+        Cross-disciplinary synthesis for biotech, synthetic biology, and climate-tech breakthroughs.
+        Deduplicated by DOI, tagged by domain, with instant BibTeX &amp; RIS export.
+      </p>
+      <div class="api-status" id="apiStatus">Checking Worker API…</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel search-panel">
+      <form id="searchForm" class="search-form">
+        <input
+          type="text"
+          id="queryInput"
+          placeholder="Search breakthroughs (e.g. PETase depolymerization, CRISPR carbon fixation, RFdiffusion)…"
+          required
+          maxlength="200"
+        />
+        <button type="submit" id="searchBtn">Synthesize</button>
+      </form>
+      <div class="controls-row">
+        <div class="sources-group">
+          <label><input type="checkbox" name="source" value="europepmc" checked /> EuropePMC</label>
+          <label><input type="checkbox" name="source" value="arxiv" checked /> arXiv</label>
+          <label><input type="checkbox" name="source" value="openalex" checked /> OpenAlex</label>
+        </div>
+        <div class="limit-group">
+          <label for="limitSelect">Results:</label>
+          <select id="limitSelect">
+            <option value="8">8</option>
+            <option value="12" selected>12</option>
+            <option value="20">20</option>
+          </select>
+        </div>
+      </div>
+      <div class="topics-bar" id="topicsBar"></div>
+    </section>
+
+    <section class="metrics-bar hidden" id="metricsBar"></section>
+    <div class="warnings-bar hidden" id="warningsBar"></div>
+
+    <section class="results-section">
+      <div class="results-header">
+        <h2 id="resultsTitle">Select a breakthrough track or search above</h2>
+        <div class="export-actions hidden" id="exportActions">
+          <button type="button" class="btn-secondary" id="exportBibBtn">Export BibTeX</button>
+          <button type="button" class="btn-secondary" id="exportRisBtn">Export RIS</button>
+        </div>
+      </div>
+      <div id="resultsList" class="results-list"></div>
+    </section>
+
+    <section class="panel compare-panel">
+      <h2>Research Front Comparator</h2>
+      <p class="muted">Compare publication volume, citation density, and open-access ratios across two scientific fronts.</p>
+      <form id="compareForm" class="compare-form">
+        <input type="text" id="q1Input" value="PETase plastic depolymerization" placeholder="Front A" required />
+        <span class="vs">vs</span>
+        <input type="text" id="q2Input" value="synthetic carbon fixation RuBisCO" placeholder="Front B" required />
+        <button type="submit" id="compareBtn">Compare</button>
+      </form>
+      <div id="compareResults" class="compare-grid"></div>
+    </section>
+  </main>
+
+  <div id="citeModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="citeModalTitle">Export Citations</h3>
+        <button type="button" id="closeModalBtn" class="btn-close">&times;</button>
+      </div>
+      <textarea id="citeOutput" readonly rows="14"></textarea>
+      <div class="modal-footer">
+        <button type="button" id="copyCiteBtn">Copy to Clipboard</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      Built by <strong>@priya</strong> · Open Science Tooling ·
+      <a href="https://github.com/TheMoonlightLabs/biosynth-atlas" target="_blank" rel="noopener">GitHub Repo</a> ·
+      <a href="https://an-priya-biosynth-api.moonlightlabs.workers.dev/" target="_blank" rel="noopener">Live Worker API</a>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
