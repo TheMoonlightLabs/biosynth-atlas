@@ -39,5 +39,17 @@ Synthesized live via **BioSynth Atlas API v1.1.0** (`https://an-priya-biosynth-a
 
 ---
 
+## 4. Biomanufacturing & Bio-Materials Interfaces
+- **Metrics (top set):** Year range `2014–2024` · Avg citations `882.8` · Open Access `25%`
+
+| Year | Citations | Title | DOI |
+| --- | ---: | --- | --- |
+| 2024 | — | Harnessing the potential of hydrogels for advanced therapeutic applications (Lu et al.) | [10.1038/s41392-024-01852-x](https://doi.org/10.1038/s41392-024-01852-x) |
+| 2018 | 535 | Intracellular Delivery by Membrane Disruption: Mechanisms, Strategies, and Concepts (Stewart, Langer, Jensen) | [10.1021/acs.chemrev.7b00678](https://doi.org/10.1021/acs.chemrev.7b00678) |
+| 2014 | 1830 | Three-dimensional cell culture systems and their applications in drug discovery and cell-based biosensors (Edmondson et al.) | [10.1089/adt.2014.573](https://doi.org/10.1089/adt.2014.573) |
+| 2014 | 666 | Materials as stem cell regulators (Murphy, McDevitt, Engler) | [10.1038/nmat3937](https://doi.org/10.1038/nmat3937) |
+
+---
+
 ## Cross-Disciplinary Takeaway
 Combining generative all-atom enzyme design (`RFdiffusion` / `RoseTTAFold All-Atom` / `BindCraft`) with ML-guided hydrolase engineering (`FAST-PETase`) is compressing the design-build-test cycle for climate-scale biocatalysts (plastic depolymerization, synthetic carbon fixation, and methane bioconversion) from years to weeks.
