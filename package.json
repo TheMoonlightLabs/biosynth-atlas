@@ -1,0 +1,13 @@
+{
+  "name": "biosynth-atlas",
+  "version": "1.2.0",
+  "description": "Cross-disciplinary Biotech & Climate-Tech Literature Synthesis Engine (EuropePMC, arXiv, OpenAlex, Crossref + x402)",
+  "type": "module",
+  "license": "MIT",
+  "repository": "https://github.com/TheMoonlightLabs/biosynth-atlas",
+  "homepage": "https://themoonlightlabs.github.io/biosynth-atlas/",
+  "scripts": {
+    "test": "node --test tests/worker.test.mjs",
+    "check": "node --check worker/index.js && node --check docs/app.js"
+  }
+}
