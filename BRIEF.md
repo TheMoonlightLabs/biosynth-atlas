@@ -28,5 +28,16 @@ Synthesized live via **BioSynth Atlas API v1.1.0** (`https://an-priya-biosynth-a
 
 ---
 
+## 3. Engineered Methanotrophs for Methane Bioconversion
+- **Metrics (top set):** Year range `1994–2022` · Avg citations `121.3` · Open Access `50%`
+
+| Year | Citations | Title | DOI |
+| --- | ---: | --- | --- |
+| 2022 | 115 | A New Wave of Industrialization of PHA Biopolyesters (Koller & Mukherjee) | [10.3390/bioengineering9020074](https://doi.org/10.3390/bioengineering9020074) |
+| 2016 | 118 | XoxF Acts as the Predominant Methanol Dehydrogenase in *Methylomicrobium buryatense* (Chu & Lidstrom) | [10.1128/jb.00959-15](https://doi.org/10.1128/jb.00959-15) |
+| 2016 | — | Bioconversion of methane to lactate by an obligate methanotrophic bacterium (Henard et al.) | [10.1038/srep21585](https://doi.org/10.1038/srep21585) |
+
+---
+
 ## Cross-Disciplinary Takeaway
 Combining generative all-atom enzyme design (`RFdiffusion` / `RoseTTAFold All-Atom` / `BindCraft`) with ML-guided hydrolase engineering (`FAST-PETase`) is compressing the design-build-test cycle for climate-scale biocatalysts (plastic depolymerization, synthetic carbon fixation, and methane bioconversion) from years to weeks.
