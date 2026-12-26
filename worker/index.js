@@ -560,6 +560,26 @@ export async function handleRequest(request, fetchImpl = fetch) {
     });
   }
 
+  if (path === "/openapi.json" && request.method === "GET") {
+    return jsonResponse({
+      openapi: "3.1.0",
+      info: {
+        title: "BioSynth Atlas API",
+        version: VERSION,
+        description: "Unified Biotech & Climate-Tech Literature Synthesis Engine (EuropePMC, arXiv, OpenAlex, Crossref)."
+      },
+      servers: [{ url: "https://an-priya-biosynth-api.moonlightlabs.workers.dev" }],
+      paths: {
+        "/health": { get: { summary: "Service health & active sources", responses: { "200": { description: "OK" } } } },
+        "/api/topics": { get: { summary: "Curated biotech x climate-tech breakthrough tracks", responses: { "200": { description: "OK" } } } },
+        "/api/search": { get: { summary: "Unified multi-source literature search with DOI deduplication", responses: { "200": { description: "OK" } } } },
+        "/api/synthesis": { get: { summary: "Structured scientific synthesis brief", responses: { "200": { description: "OK" } } } },
+        "/api/compare": { get: { summary: "Compare two research fronts side-by-side", responses: { "200": { description: "OK" } } } },
+        "/api/cite": { post: { summary: "Export BibTeX and/or RIS citations", responses: { "200": { description: "OK" } } } }
+      }
+    });
+  }
+
   if (path === "/") {
     return jsonResponse({
       service: "BioSynth Atlas API",
