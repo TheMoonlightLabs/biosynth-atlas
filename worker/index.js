@@ -5,7 +5,7 @@
  * BibTeX/RIS citation export, synthesis briefs, and research-front comparison.
  */
 
-export const VERSION = "1.1.0";
+export const VERSION = "1.2.0";
 export const UPSTREAM_TIMEOUT_MS = 8500;
 export const MAX_QUERY_LEN = 200;
 export const MAX_LIMIT = 25;
